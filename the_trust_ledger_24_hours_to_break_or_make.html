@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Trust Ledger: 24 Hours to Break or Make</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Styles & Glassmorphism */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e1b4b, #312e81);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        .slide-up { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { 
+            from { opacity: 0; transform: translateY(30px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        /* EBA Bar Colors */
+        .eba-high { background-color: #22c55e; } /* Green */
+        .eba-mid { background-color: #eab308; }  /* Yellow */
+        .eba-low { background-color: #ef4444; }  /* Red */
+        
+        /* Smooth transitions for bars */
+        .progress-transition { transition: width 0.5s ease-in-out, background-color 0.5s ease; }
+
+        /* Hide scrollbar for clean UI but keep scrollable */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased text-gray-100">
+
+    <!-- Audio Control (Floating) -->
+    <button id="btnToggleAudio" class="fixed top-4 right-4 z-50 glass p-3 rounded-full hover:bg-white/10 transition" onclick="toggleMute()">
+        🔊
+    </button>
+
+    <!-- VIEWS CONTAINER -->
+    <main id="app-container" class="flex-grow flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 w-full max-w-4xl mx-auto">
+        
+        <!-- 1. GATEWAY SCREEN -->
+        <section id="view-gateway" class="w-full glass-panel rounded-3xl p-8 slide-up flex flex-col items-center text-center">
+            <div class="w-20 h-20 bg-indigo-500 rounded-2xl flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(99,102,241,0.5)]">
+                <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <h1 class="text-4xl sm:text-5xl font-extrabold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-indigo-300 via-purple-300 to-white">The Trust Ledger</h1>
+            <h2 class="text-xl sm:text-2xl font-light text-indigo-200 mb-6">24 Hours to Break or Make</h2>
+            
+            <p class="text-gray-300 mb-8 max-w-lg leading-relaxed">
+                <strong class="text-white">WHY:</strong> Dalam manajemen proyek, keberhasilan bukan hanya tentang kode yang berjalan, tapi tentang <span class="text-indigo-400 font-semibold">Saldo Emosi (Trust)</span> yang Anda bangun dengan tim Anda. Mampukah Anda bertahan 24 jam sebelum peluncuran?
+            </p>
+
+            <div class="w-full max-w-sm space-y-4">
+                <input type="text" id="inputName" placeholder="Nama Lengkap" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-400 transition placeholder-gray-400">
+                <input type="text" id="inputNIK" placeholder="NIK Karyawan" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-400 transition placeholder-gray-400">
+                <button onclick="goToBriefing()" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 font-bold py-3 px-6 rounded-xl shadow-lg transform hover:scale-[1.02] transition">
+                    Verifikasi ID
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. MISSION BRIEFING -->
+        <section id="view-briefing" class="w-full glass-panel rounded-3xl p-6 sm:p-8 slide-up hidden flex-col">
+            <h2 class="text-3xl font-bold mb-4 border-b border-white/10 pb-4 text-indigo-300">Mission Briefing</h2>
+            <div class="space-y-4 text-gray-200 text-sm sm:text-base">
+                <p>Selamat datang, <span id="lblName" class="font-bold text-white"></span>. Anda baru saja ditunjuk sebagai Project Leader untuk proyek Go-Live malam ini.</p>
+                <p>Tugas Anda: Jaga <strong>Emotional Bank Account (EBA)</strong> dari 3 Stakeholder utama agar tidak bangkrut (Mencapai 0).</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                    <div class="glass p-4 rounded-xl border-t-4 border-t-blue-400">
+                        <h3 class="font-bold text-blue-300">Pak Baskoro (Sponsor)</h3>
+                        <p class="text-xs text-gray-400 mt-1">Perfeksionis, sibuk. Butuh kepastian, data, dan transparansi.</p>
+                    </div>
+                    <div class="glass p-4 rounded-xl border-t-4 border-t-pink-400">
+                        <h3 class="font-bold text-pink-300">Sita (IT Lead)</h3>
+                        <p class="text-xs text-gray-400 mt-1">Kewalahan, *overworked*. Butuh empati, didengarkan, dan kolaborasi.</p>
+                    </div>
+                    <div class="glass p-4 rounded-xl border-t-4 border-t-green-400">
+                        <h3 class="font-bold text-green-300">Doni (Tim Utama)</h3>
+                        <p class="text-xs text-gray-400 mt-1">Junior, kurang PD. Butuh bimbingan, apresiasi, dan rasa aman.</p>
+                    </div>
+                </div>
+
+                <div class="glass p-4 rounded-xl mt-6 bg-indigo-900/30">
+                    <h4 class="font-bold text-indigo-300 mb-2">Peraturan:</h4>
+                    <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                        <li><strong>Setoran (Deposit):</strong> Perilaku Win-Win/Empati menambah saldo (+20).</li>
+                        <li><strong>Tarikan (Withdrawal):</strong> Asumsi/Defensif mengurangi saldo (-10).</li>
+                        <li><strong>Tarikan Berat:</strong> Menyalahkan/Agresif menguras saldo (-25).</li>
+                        <li class="text-red-400 font-bold">GAME OVER jika salah satu saldo mencapai 0!</li>
+                    </ul>
+                </div>
+            </div>
+            <button onclick="startGame()" class="mt-8 bg-green-600 hover:bg-green-500 font-bold py-3 px-6 rounded-xl shadow-lg transition self-center md:self-end">
+                SAYA SIAP MEMULAI
+            </button>
+        </section>
+
+        <!-- 3. GAMEPLAY (CORE EXECUTION) -->
+        <section id="view-gameplay" class="w-full hidden flex-col w-full max-w-4xl">
+            <!-- Dashboard HUD -->
+            <div class="glass-panel rounded-2xl p-4 mb-6 sticky top-4 z-40">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                    <div class="text-center md:text-left w-full md:w-auto">
+                        <p class="text-xs text-indigo-300">Progres Misi</p>
+                        <div class="w-full md:w-48 bg-gray-700 rounded-full h-2.5 mt-1">
+                            <div id="missionProgress" class="bg-indigo-500 h-2.5 rounded-full" style="width: 10%"></div>
+                        </div>
+                    </div>
+                    <div class="text-center text-xl font-bold bg-white/10 px-4 py-2 rounded-xl text-yellow-300">
+                        Skor: <span id="scoreDisplay">0</span>
+                    </div>
+                    <div id="badgeContainer" class="flex gap-2">
+                        <!-- Badges will appear here -->
+                    </div>
+                </div>
+
+                <!-- EBA Bars -->
+                <div class="grid grid-cols-3 gap-2 sm:gap-4">
+                    <!-- Baskoro -->
+                    <div class="bg-black/30 rounded-lg p-2 sm:p-3">
+                        <div class="flex justify-between text-xs sm:text-sm mb-1">
+                            <span class="font-bold text-blue-300">Baskoro</span>
+                            <span id="valBaskoro">50%</span>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2">
+                            <div id="barBaskoro" class="h-2 rounded-full eba-mid progress-transition" style="width: 50%"></div>
+                        </div>
+                    </div>
+                    <!-- Sita -->
+                    <div class="bg-black/30 rounded-lg p-2 sm:p-3">
+                        <div class="flex justify-between text-xs sm:text-sm mb-1">
+                            <span class="font-bold text-pink-300">Sita</span>
+                            <span id="valSita">50%</span>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2">
+                            <div id="barSita" class="h-2 rounded-full eba-mid progress-transition" style="width: 50%"></div>
+                        </div>
+                    </div>
+                    <!-- Doni -->
+                    <div class="bg-black/30 rounded-lg p-2 sm:p-3">
+                        <div class="flex justify-between text-xs sm:text-sm mb-1">
+                            <span class="font-bold text-green-300">Doni</span>
+                            <span id="valDoni">50%</span>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2">
+                            <div id="barDoni" class="h-2 rounded-full eba-mid progress-transition" style="width: 50%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Area -->
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 relative">
+                <div class="absolute -top-4 left-6 bg-indigo-600 px-4 py-1 rounded-full text-sm font-bold shadow-lg">
+                    <span id="timeDisplay">09:00</span>
+                </div>
+                
+                <div class="flex justify-between items-start mb-4 mt-2">
+                    <h3 id="questionTitle" class="text-xl sm:text-2xl font-bold text-white">Rapat Pagi</h3>
+                    <button onclick="showHint()" class="text-xs bg-yellow-500/20 text-yellow-300 border border-yellow-500/50 px-3 py-1 rounded-full hover:bg-yellow-500/40 transition">
+                        💡 Hint
+                    </button>
+                </div>
+                
+                <p id="storyText" class="text-gray-300 mb-8 leading-relaxed">
+                    Sita mengeluhkan resource timnya yang kurang untuk melakukan testing akhir. Ia terlihat sangat stress dan kewalahan.
+                </p>
+
+                <!-- Options -->
+                <div class="space-y-3" id="optionsContainer">
+                    <button class="w-full text-left p-4 rounded-xl glass border-white/10 hover:bg-white/10 hover:border-white/30 transition group">
+                        <span class="inline-block bg-white/20 px-2 rounded mr-2 group-hover:bg-indigo-500 transition">A</span>
+                        Dengarkan dengan empati dan bantu cari solusi prioritas.
+                    </button>
+                    <!-- generated dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. POST-ACTION DEBRIEF -->
+        <section id="view-result" class="w-full glass-panel rounded-3xl p-6 sm:p-8 slide-up hidden flex-col items-center">
+            <h2 id="resultTitle" class="text-4xl font-extrabold mb-2 text-center text-white">Game Over</h2>
+            <p id="resultSubtitle" class="text-lg text-gray-300 mb-6 text-center">Communication Breakdown</p>
+            
+            <div class="w-full max-w-md glass p-6 rounded-2xl mb-6 text-center">
+                <p class="text-sm text-gray-400">Total Skor Akhir</p>
+                <p id="finalScore" class="text-5xl font-bold text-yellow-300 my-2">0</p>
+                <p id="lmsStatus" class="text-sm text-green-400 mt-2">✓ Nilai siap dikirim ke LMS</p>
+            </div>
+
+            <div class="w-full bg-black/40 rounded-xl p-4 mb-6 max-h-60 overflow-y-auto">
+                <h3 class="font-bold text-indigo-300 mb-3 sticky top-0 bg-gray-900/90 p-2 rounded">Log Keputusan (Debriefing):</h3>
+                <ul id="debriefList" class="space-y-3 text-sm text-gray-300">
+                    <!-- generated dynamically -->
+                </ul>
+            </div>
+
+            <button onclick="location.reload()" class="bg-indigo-600 hover:bg-indigo-500 font-bold py-3 px-8 rounded-xl shadow-lg transition">
+                Coba Lagi
+            </button>
+        </section>
+        
+        <!-- FOOTER -->
+        <footer class="mt-8 text-center text-xs text-white/40">
+            Education & Training Dept. © 2026 | Simulation LMS Integration
+        </footer>
+    </main>
+
+    <!-- Overlay Feedback Modal -->
+    <div id="feedbackModal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-panel p-6 sm:p-8 rounded-2xl max-w-md w-full text-center transform scale-95 transition-transform" id="feedbackContent">
+            <div id="feedbackIcon" class="text-5xl mb-4">💚</div>
+            <h3 id="feedbackTitle" class="text-2xl font-bold mb-2">Deposit Berhasil!</h3>
+            <p id="feedbackDesc" class="text-gray-300 mb-6 text-sm">Anda memilih pendekatan Win-Win.</p>
+            <button onclick="nextQuestion()" class="w-full bg-white/20 hover:bg-white/30 text-white font-bold py-3 px-6 rounded-xl transition">
+                Lanjutkan
+            </button>
+        </div>
+    </div>
+
+    <!-- Alert Modal (Hint/Errors) -->
+    <div id="alertModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-gray-800 border border-gray-600 p-6 rounded-xl max-w-sm w-full text-center shadow-2xl">
+            <p id="alertMsg" class="text-gray-200 mb-6"></p>
+            <button onclick="closeAlert()" class="bg-indigo-600 hover:bg-indigo-500 px-6 py-2 rounded-lg text-sm font-bold">Tutup</button>
+        </div>
+    </div>
+
+    <script>
+        // --- AUDIO ENGINE (Web Audio API) ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        let isMuted = false;
+        let bgmOscillator = null;
+        let bgmGainNode = null;
+
+        function initAudio() {
+            if(!audioCtx) audioCtx = new AudioContext();
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, type, duration, vol=0.1) {
+            if(isMuted || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playCorrect() {
+            playTone(523.25, 'sine', 0.1, 0.1); // C5
+            setTimeout(() => playTone(659.25, 'sine', 0.1, 0.1), 100); // E5
+            setTimeout(() => playTone(783.99, 'sine', 0.2, 0.1), 200); // G5
+        }
+
+        function playWrong() {
+            playTone(200, 'sawtooth', 0.2, 0.1);
+            setTimeout(() => playTone(150, 'sawtooth', 0.3, 0.1), 150);
+        }
+
+        function playClick() { playTone(800, 'sine', 0.05, 0.05); }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('btnToggleAudio').innerText = isMuted ? '🔈' : '🔊';
+        }
+
+        // --- GAME DATA ---
+        const playersData = { name: "", nik: "" };
+        let state = {
+            currentIndex: 0,
+            score: 0,
+            eba: { baskoro: 50, sita: 50, doni: 50 },
+            logs: [],
+            badges: 0
+        };
+
+        const questions = [
+            {
+                time: "09:00", title: "Rapat Pagi yang Tegang",
+                target: "sita", hint: "Sita butuh empati, bukan dihakimi. Ia sudah bekerja terlalu keras.",
+                story: "Sita (IT Lead) mengeluhkan resource timnya yang kurang. Ia terlihat frustrasi dan mengatakan testing mungkin tertunda karena timnya kelelahan.",
+                options: [
+                    { text: "Dengarkan dengan empati, validasi kelelahannya, dan diskusikan prioritas fitur yang harus ditesting hari ini.", type: "deposit", val: 20, score: 100, fb: "Sita merasa dihargai. Komunikasi terbuka mempermudah negosiasi prioritas kerja." },
+                    { text: "Ingatkan Sita bahwa deadline Go-Live tidak bisa ditawar dan minta dia mengatur waktu timnya lebih baik.", type: "withdrawal", val: -10, score: 10, fb: "Sita merasa tidak dipahami. Tarikan ringan terjadi karena Anda defensif terhadap deadline." },
+                    { text: "Potong pembicaraannya dan katakan, 'Itu tugas IT. Saya tidak mau tahu, testing harus selesai siang ini.'", type: "bankrupt", val: -25, score: 0, fb: "Sita merasa diserang. Ini merusak rasa aman dan menghambat kolaborasi kritis." }
+                ]
+            },
+            {
+                time: "10:30", title: "Keraguan Sang Junior",
+                target: "doni", hint: "Doni tidak butuh omelan, dia butuh keyakinan dan bimbingan.",
+                story: "Doni ragu-ragu untuk mengeksekusi script database ke server Staging. Ia terus menunda pekerjaannya karena takut merusak sistem.",
+                options: [
+                    { text: "Suruh dia baca manual instalasi lagi dan minta jangan mengganggu Anda yang sedang sibuk.", type: "withdrawal", val: -10, score: 10, fb: "Doni makin merasa tidak aman. Menolak membantu adalah tarikan emosional." },
+                    { text: "Ambil alih laptopnya, kerjakan sendiri script-nya sambil mengeluh, 'Begini saja lama sekali!'", type: "bankrupt", val: -25, score: 0, fb: "Doni kehilangan kepercayaan diri seutuhnya. Anda tidak membangun kapasitas tim." },
+                    { text: "Hampiri mejanya, periksa script-nya sejenak, dan beri kepastian: 'Script-nya sudah benar, eksekusi saja. Saya backup.'", type: "deposit", val: 20, score: 100, fb: "Doni merasa aman. Bimbingan kecil adalah Deposit besar bagi anggota tim yang ragu." }
+                ]
+            },
+            {
+                time: "12:00", title: "Sponsor Penasaran",
+                target: "baskoro", hint: "Pak Baskoro benci kejutan. Beri dia informasi objektif dan kejelasan.",
+                story: "Pak Baskoro tiba-tiba mengirim chat menanyakan 'Bagaimana progress Go-Live? Aman?' padahal jadwal update baru sore nanti.",
+                options: [
+                    { text: "Abaikan chat-nya. Merasa dia terlalu micromanaging dan Anda butuh fokus pada tim.", type: "bankrupt", val: -25, score: 0, fb: "Mengabaikan ekspektasi sponsor adalah Tarikan besar yang memicu kecurigaan." },
+                    { text: "Balas singkat: 'Aman Pak, sedang dikerjakan.' tanpa memberikan detail apapun.", type: "withdrawal", val: -10, score: 10, fb: "Tanggapan normatif tidak menghilangkan kecemasan perfeksionis. Tarikan ringan." },
+                    { text: "Balas dengan ringkasan: 'Testing sedang jalan Pak. Ada 1 isu minor tapi sudah di-handle. Update lengkap jam 4 sore.'", type: "deposit", val: 20, score: 100, fb: "Kejelasan mengelola ekspektasi. Pak Baskoro mendapat kepastian yang ia butuhkan." }
+                ]
+            },
+            {
+                time: "14:00", title: "Masalah Eksternal",
+                target: "sita", hint: "Fokus pada 'Win-Win' dan pemecahan masalah kolaboratif.",
+                story: "Sita melaporkan bahwa API dari vendor eksternal delay merespon, menyebabkan fitur pembayaran tidak bisa di-test.",
+                options: [
+                    { text: "Ajak Sita menganalisa SLA vendor dan siapkan skenario Plan B bersama jika API tidak up hingga sore.", type: "deposit", val: 20, score: 100, fb: "Kolaborasi di saat krisis meningkatkan saldo EBA dan memfokuskan energi pada solusi." },
+                    { text: "Suruh Sita untuk menekan vendor tersebut lebih keras tanpa mau tahu hambatan teknisnya.", type: "withdrawal", val: -10, score: 10, fb: "Lepas tangan dari masalah tim adalah Tarikan. Anda kehilangan kesempatan mendukung Sita." },
+                    { text: "Marah kepada Sita karena tidak mengantisipasi delay vendor ini dari kemarin.", type: "bankrupt", val: -25, score: 0, fb: "Menyalahkan alih-alih menyelesaikan masalah adalah tindakan kebangkrutan emosi." }
+                ]
+            },
+            {
+                time: "15:30", title: "Krisis Fatal",
+                target: "doni", hint: "Saat kesalahan terjadi, amankan relasinya dulu, baru proses masalah teknisnya.",
+                story: "Krisis! Doni secara tidak sengaja menghapus sebagian data testing di Staging, membuat jadwal mundur 2 jam.",
+                options: [
+                    { text: "Menghela napas panjang dan menyuruhnya cepat perbaiki sendiri tanpa bantuan.", type: "withdrawal", val: -10, score: 10, fb: "Sikap pasif-agresif mengurangi saldo emosi dan memperlambat penyelesaian bug." },
+                    { text: "Menegur keras Doni di grup chat agar semua orang tahu siapa yang menyebabkan keterlambatan.", type: "bankrupt", val: -25, score: 0, fb: "Teguran publik menghancurkan martabat dan motivasi. Tarikan paling fatal." },
+                    { text: "Tetap tenang, minta Doni fokus me-restore backup, lalu minta Sita membantunya tanpa menyalahkan.", type: "deposit", val: 20, score: 100, fb: "Menjaga martabat di saat krisis adalah Deposit masif. Tim merasa aman." }
+                ]
+            },
+            {
+                time: "16:45", title: "Eskalasi ke Atas",
+                target: "baskoro", hint: "Integritas diuji saat ada masalah. Jangan tutupi kebenaran.",
+                story: "Keterlambatan sampai ke telinga Pak Baskoro. Ia menelepon Anda dengan nada kecewa dan menuntut penjelasan.",
+                options: [
+                    { text: "Menyalahkan Doni sepenuhnya atas krisis tersebut untuk menyelamatkan nama Anda.", type: "bankrupt", val: -25, score: 0, fb: "Lempar tanggung jawab (Scapegoating) sangat merusak integritas Anda di mata pimpinan." },
+                    { text: "Akui ada insiden, jelaskan mitigasi yang SEDANG dilakukan, dan komitmen waktu penyelesaian baru.", type: "deposit", val: 20, score: 100, fb: "Kejujuran dan integritas menumbuhkan kepercayaan tinggi dari Sponsor." },
+                    { text: "Beri alasan teknis yang rumit (jargon IT) agar Pak Baskoro bingung dan tidak banyak tanya.", type: "withdrawal", val: -10, score: 10, fb: "Menutupi masalah mengurangi transparansi dan mencukur saldo EBA perlahan." }
+                ]
+            },
+            {
+                time: "18:00", title: "Semangat yang Luntur",
+                target: "sita", hint: "Deposit kecil di luar pekerjaan rutin sangat bermakna.",
+                story: "Tim harus lembur. Sita terlihat sangat kelelahan memonitor server, sementara Doni masih berjuang.",
+                options: [
+                    { text: "Pulang duluan ke rumah, dan mengirim chat: 'Semangat ya tim, kabari kalau sudah clear.'", type: "withdrawal", val: -10, score: 10, fb: "Pemimpin yang absen di saat kritis menarik saldo kepedulian dari timnya." },
+                    { text: "Menuntut mereka untuk selesai sebelum jam 8 malam dengan nada ancaman.", type: "bankrupt", val: -25, score: 0, fb: "Menambah tekanan tanpa empati menghancurkan sisa-sisa semangat tim." },
+                    { text: "Pesankan makan malam untuk mereka, duduk di dekat mereka, dan bantu pekerjaan yang bersifat non-teknis.", type: "deposit", val: 20, score: 100, fb: "Hadir dan peduli adalah bentuk 'Kejelasan Harapan & Kepedulian'. Deposit besar!" }
+                ]
+            },
+            {
+                time: "19:30", title: "Mental Breakdown",
+                target: "doni", hint: "Validasi perasaannya, lalu orientasikan pada tindakan.",
+                story: "Doni mendatangi Anda. Ia merasa gagal dan meminta diganti oleh programmer lain malam ini juga.",
+                options: [
+                    { text: "Beri dorongan moral, yakinkan kesalahan adalah hal wajar, dan Anda percaya pada kemampuannya.", type: "deposit", val: 20, score: 100, fb: "Mengembalikan rasa percaya diri adalah Deposit emosional tertinggi bagi karyawan baru." },
+                    { text: "Katakan: 'Jangan drama, selesaikan saja tugasmu. Kita tidak punya waktu untuk ini.'", type: "withdrawal", val: -10, score: 10, fb: "Mengabaikan perasaan adalah Tarikan. Doni bekerja tapi dengan demotivasi penuh." },
+                    { text: "Terima pengundurannya dan maki dia karena bersikap tidak profesional di menit terakhir.", type: "bankrupt", val: -25, score: 0, fb: "Membunuh karakter. Anda kehilangan tim eksekutor di saat paling genting." }
+                ]
+            },
+            {
+                time: "21:00", title: "Update Terakhir",
+                target: "baskoro", hint: "Inisiatif komunikasi proaktif.",
+                story: "Sistem sudah mulai stabil. Pak Baskoro belum menghubungi Anda, tapi Anda tahu dia menunggu kabar.",
+                options: [
+                    { text: "Tunggu saja sampai Go-Live selesai baru laporan agar sekalian beres.", type: "withdrawal", val: -10, score: 10, fb: "Membiarkan stakeholder dalam ketidakpastian adalah bentuk Tarikan ringan." },
+                    { text: "Telepon beliau langsung, berikan update bahwa krisis terlewati dan Go-Live siap dieksekusi sesuai jadwal baru.", type: "deposit", val: 20, score: 100, fb: "Inisiatif dan proaktif adalah Setoran yang mengukuhkan posisi Anda sebagai Leader." },
+                    { text: "Kirim email panjang lebar yang penuh basa-basi defensif mengenai masalah tadi siang.", type: "bankrupt", val: -25, score: 0, fb: "Over-defensif dan menyalahkan keadaan memperburuk impresi kepemimpinan Anda." }
+                ]
+            },
+            {
+                time: "23:30", title: "The Go-Live",
+                target: "sita", hint: "Apresiasi spesifik memperkuat hubungan untuk proyek berikutnya.",
+                story: "Sistem berhasil di-deploy tanpa masalah berarti. Tim terlihat lega namun sangat letih.",
+                options: [
+                    { text: "Ucapkan terima kasih spesifik kepada tiap individu atas kontribusi unik mereka hari ini.", type: "deposit", val: 20, score: 150, fb: "Memenuhi janji dan memberi apresiasi spesifik menutup hari dengan Saldo Emosi melimpah." },
+                    { text: "Hanya bilang 'Akhirnya beres. Jangan lupa bereskan dokumen besok' lalu pergi.", type: "withdrawal", val: -10, score: 10, fb: "Gagal merayakan kemenangan kecil mengurangi potensi Deposit." },
+                    { text: "Mengeluh di depan mereka, 'Harusnya ini selesai jam 5 sore tadi kalau kerjanya becus.'", type: "bankrupt", val: -25, score: 0, fb: "Sikap ungrateful (tidak bersyukur) menihilkan semua rasa hormat yang terbangun." }
+                ]
+            }
+        ];
+
+        // --- DOM MANIPULATION FUNCTIONS ---
+        function showView(viewId) {
+            document.querySelectorAll('section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+        }
+
+        function showAlert(msg) {
+            document.getElementById('alertMsg').innerText = msg;
+            document.getElementById('alertModal').classList.remove('hidden');
+            playClick();
+        }
+
+        function closeAlert() {
+            document.getElementById('alertModal').classList.add('hidden');
+            playClick();
+        }
+
+        function goToBriefing() {
+            initAudio();
+            playClick();
+            const name = document.getElementById('inputName').value.trim();
+            const nik = document.getElementById('inputNIK').value.trim();
+            
+            if(!name || !nik) {
+                showAlert("Silakan isi Nama dan NIK terlebih dahulu!");
+                return;
+            }
+            playersData.name = name;
+            playersData.nik = nik;
+            document.getElementById('lblName').innerText = name;
+            showView('view-briefing');
+        }
+
+        function startGame() {
+            playClick();
+            showView('view-gameplay');
+            renderQuestion();
+        }
+
+        function updateUI() {
+            // Update Bars
+            ['baskoro', 'sita', 'doni'].forEach(person => {
+                const val = state.eba[person];
+                const bar = document.getElementById(`bar${person.charAt(0).toUpperCase() + person.slice(1)}`);
+                const valText = document.getElementById(`val${person.charAt(0).toUpperCase() + person.slice(1)}`);
+                
+                bar.style.width = `${val}%`;
+                valText.innerText = `${val}%`;
+                
+                bar.className = 'h-2 rounded-full progress-transition ';
+                if(val > 60) bar.className += 'eba-high';
+                else if(val > 30) bar.className += 'eba-mid';
+                else bar.className += 'eba-low';
+            });
+
+            // Update Progress
+            const progress = (state.currentIndex / questions.length) * 100;
+            document.getElementById('missionProgress').style.width = `${progress}%`;
+            
+            // Update Score
+            document.getElementById('scoreDisplay').innerText = state.score;
+
+            // Update Badges
+            if(state.currentIndex === 5 && state.badges === 0) {
+                state.badges = 1;
+                document.getElementById('badgeContainer').innerHTML = '<span class="text-2xl" title="Halfway There">🎖️</span>';
+                showAlert("Selamat! Anda mencapai pertengahan hari tanpa bangkrut.");
+            }
+        }
+
+        function renderQuestion() {
+            updateUI();
+            const q = questions[state.currentIndex];
+            
+            document.getElementById('timeDisplay').innerText = q.time;
+            document.getElementById('questionTitle').innerText = q.title;
+            document.getElementById('storyText').innerText = q.story;
+            
+            const optsContainer = document.getElementById('optionsContainer');
+            optsContainer.innerHTML = '';
+            
+            // Shuffle options for gamification feel
+            const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+            const labels = ['A', 'B', 'C'];
+            
+            shuffledOptions.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl glass border-white/10 hover:bg-white/10 hover:border-white/30 transition group fade-in";
+                btn.style.animationDelay = `${idx * 0.1}s`;
+                btn.innerHTML = `<span class="inline-block bg-white/20 px-3 py-1 rounded mr-3 group-hover:bg-indigo-500 transition font-bold">${labels[idx]}</span> ${opt.text}`;
+                btn.onclick = () => handleAnswer(opt, q);
+                optsContainer.appendChild(btn);
+            });
+        }
+
+        function showHint() {
+            playClick();
+            showAlert(questions[state.currentIndex].hint);
+        }
+
+        function handleAnswer(opt, q) {
+            // Calculate Logic
+            let ebaChange = opt.val;
+            state.score += opt.score;
+            
+            // Apply EBA change
+            state.eba[q.target] += ebaChange;
+            // Cap values
+            if(state.eba[q.target] > 100) state.eba[q.target] = 100;
+            
+            // Save Log
+            state.logs.push(`[${q.time}] Keputusan terhadap ${q.target.toUpperCase()}: ${ebaChange > 0 ? '✅ Deposit' : '❌ Tarikan'} - ${opt.fb}`);
+
+            // Update UI before Modal
+            updateUI();
+
+            // Setup Feedback Modal
+            const modal = document.getElementById('feedbackModal');
+            const title = document.getElementById('feedbackTitle');
+            const desc = document.getElementById('feedbackDesc');
+            const icon = document.getElementById('feedbackIcon');
+            const content = document.getElementById('feedbackContent');
+
+            if(opt.type === 'deposit') {
+                playCorrect();
+                icon.innerText = '💚';
+                title.innerText = 'Setoran Berhasil!';
+                title.className = "text-2xl font-bold mb-2 text-green-400";
+                content.className = "glass-panel p-6 sm:p-8 rounded-2xl max-w-md w-full text-center transform scale-100 transition-transform border-green-500/50 border";
+            } else if (opt.type === 'withdrawal') {
+                playWrong();
+                icon.innerText = '💛';
+                title.innerText = 'Tarikan Emosi';
+                title.className = "text-2xl font-bold mb-2 text-yellow-400";
+                content.className = "glass-panel p-6 sm:p-8 rounded-2xl max-w-md w-full text-center transform scale-100 transition-transform border-yellow-500/50 border";
+            } else {
+                playWrong();
+                icon.innerText = '💔';
+                title.innerText = 'Tarikan Berat!';
+                title.className = "text-2xl font-bold mb-2 text-red-400";
+                content.className = "glass-panel p-6 sm:p-8 rounded-2xl max-w-md w-full text-center transform scale-100 transition-transform border-red-500/50 border";
+            }
+
+            desc.innerText = opt.fb;
+            modal.classList.remove('hidden');
+
+            // Check Bankruptcy Condition (Game Over check delayed slightly for effect)
+            if(state.eba[q.target] <= 0) {
+                state.eba[q.target] = 0;
+                document.getElementById('feedbackModal').querySelector('button').onclick = () => {
+                    modal.classList.add('hidden');
+                    endGame("bankrupt", q.target);
+                };
+            } else {
+                document.getElementById('feedbackModal').querySelector('button').onclick = () => {
+                    modal.classList.add('hidden');
+                    nextQuestion();
+                };
+            }
+        }
+
+        function nextQuestion() {
+            playClick();
+            state.currentIndex++;
+            if(state.currentIndex >= questions.length) {
+                endGame("success");
+            } else {
+                renderQuestion();
+            }
+        }
+
+        function endGame(status, bankruptTarget = null) {
+            showView('view-result');
+            document.getElementById('finalScore').innerText = state.score;
+            
+            const titleEl = document.getElementById('resultTitle');
+            const subTitleEl = document.getElementById('resultSubtitle');
+
+            if(status === "success") {
+                playCorrect();
+                setTimeout(playCorrect, 300);
+                titleEl.innerText = "Misi Selesai!";
+                titleEl.className = "text-4xl font-extrabold mb-2 text-center text-green-400";
+                subTitleEl.innerText = "Komunikasi terbuka mempercepat penyelesaian masalah. Go-Live Sukses!";
+            } else {
+                playWrong();
+                titleEl.innerText = "Proyek Gagal";
+                titleEl.className = "text-4xl font-extrabold mb-2 text-center text-red-500";
+                subTitleEl.innerText = `Communication Breakdown! Saldo kepercayaan ${bankruptTarget.toUpperCase()} telah habis (0%). Mereka menarik dukungannya.`;
+            }
+
+            // Populate Logs
+            const logContainer = document.getElementById('debriefList');
+            logContainer.innerHTML = '';
+            state.logs.forEach(log => {
+                const li = document.createElement('li');
+                li.className = "border-b border-white/10 pb-2";
+                if(log.includes('✅')) li.innerHTML = `<span class="text-green-400">${log}</span>`;
+                else li.innerHTML = `<span class="text-red-400">${log}</span>`;
+                logContainer.appendChild(li);
+            });
+
+            // Simulate LMS SCORM API push
+            console.log(`[LMS Simulation] Saving score: ${state.score} for ${playersData.name} (${playersData.nik})`);
+        }
+
+    </script>
+</body>
+</html>
